@@ -45,6 +45,7 @@ export class MentionSuggest extends EditorSuggest<JumpListEntry> {
 				settings.dateNotes,
 				mention.picker.filter,
 			);
+			this.limit = this.entries.length;
 			this.entriesFor = entriesKey;
 			this.showInstructions(mention.trigger);
 		}

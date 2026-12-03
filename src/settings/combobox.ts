@@ -79,7 +79,7 @@ export class Combobox {
 		else this.open();
 	}
 
-	private open(query = ""): void {
+	open(query = ""): void {
 		if (this.disabled || this.popover) return;
 		this.buttonEl.addClass("has-focus");
 		this.buttonEl.setAttribute("aria-expanded", "true");

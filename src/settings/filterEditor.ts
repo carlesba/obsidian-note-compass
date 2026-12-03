@@ -1,4 +1,4 @@
-import { DropdownComponent, TextComponent, getAllTags, setIcon } from "obsidian";
+import { TextComponent, getAllTags, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { t } from "../i18n";
 import { typeLabel } from "../i18n/labels";
@@ -23,7 +23,7 @@ import {
 	writeProperty,
 } from "./filterForm";
 import type { ConditionField } from "./filterForm";
-import { dateModeOptions, directionOptions, fixedDateError } from "./listForm";
+import { fixedDateError } from "./listForm";
 import type { PropertySuggestion } from "./listForm";
 import { Combobox } from "./combobox";
 import type { ComboboxItem } from "./combobox";
@@ -127,13 +127,46 @@ const FILE_FIELD_PREFIX = "file:";
 
 const PROPERTY_PREFIX = "property:";
 
+type RulePart = "operator" | "value";
+
+interface NextPart {
+	request: (group: FilterGroup, index: number, part: RulePart) => void;
+	take: (group: FilterGroup, index: number) => RulePart | undefined;
+}
+
+const NEXT_PARTS = new WeakMap<FilterGroup, NextPart>();
+
+function nextPartOf(filter: FilterGroup): NextPart {
+	const known = NEXT_PARTS.get(filter);
+	if (known) return known;
+	const created = nextPartTracker();
+	NEXT_PARTS.set(filter, created);
+	return created;
+}
+
+function nextPartTracker(): NextPart {
+	let pending: { group: FilterGroup; index: number; part: RulePart } | undefined;
+	return {
+		request: (group, index, part) => {
+			pending = { group, index, part };
+		},
+		take: (group, index) => {
+			if (pending?.group !== group || pending.index !== index) return undefined;
+			const { part } = pending;
+			pending = undefined;
+			return part;
+		},
+	};
+}
+
 export function renderFilter(settingEl: HTMLElement, filter: FilterGroup, editing: FilterEditing): () => void {
 	settingEl.addClass("note-compass-filter-setting");
 	settingEl.querySelectorAll(`:scope > .${EDITOR_CLASS}`).forEach((el) => el.remove());
 	const editorEl = settingEl.createDiv({ cls: ["bases-query-container", EDITOR_CLASS] });
+	const next = nextPartOf(filter);
 	const redraw = () => {
 		editorEl.empty();
-		renderGroup(editorEl, filter, { depth: 1, editing: { ...editing, change } });
+		renderGroup(editorEl, filter, { depth: 1, editing: { ...editing, change }, next });
 	};
 	const change = (mutate: () => unknown) => {
 		editing.change(mutate);
@@ -147,6 +180,7 @@ interface GroupPlace {
 	depth: number;
 	parent?: GroupPlace & { group: FilterGroup };
 	editing: FilterEditing;
+	next: NextPart;
 }
 
 function renderGroup(parentEl: HTMLElement, group: FilterGroup, place: GroupPlace): void {
@@ -173,9 +207,9 @@ function renderGroup(parentEl: HTMLElement, group: FilterGroup, place: GroupPlac
 		rowEl.createSpan({ cls: "conjunction", text: t(index === 0 ? "where" : group.mode === "all" ? "and" : "or") });
 		if (item.kind === "group") {
 			rowEl.addClass("mod-group");
-			renderGroup(rowEl, item, { depth: place.depth + 1, parent: here, editing });
+			renderGroup(rowEl, item, { depth: place.depth + 1, parent: here, editing, next: place.next });
 		} else {
-			renderRule(rowEl, item, here);
+			renderRule(rowEl, item, index, here);
 		}
 	});
 	const actionsEl = groupEl.createDiv({ cls: "filter-group-actions" });
@@ -188,26 +222,36 @@ function removeFrom(place: GroupPlace & { group: FilterGroup }, node: FilterNode
 	if (place.group.items.length === 0 && place.parent) removeFrom(place.parent, place.group);
 }
 
-function renderRule(parentEl: HTMLElement, rule: FilterRule, place: GroupPlace & { group: FilterGroup }): void {
-	const { editing, group } = place;
+function renderRule(parentEl: HTMLElement, rule: FilterRule, index: number, place: GroupPlace & { group: FilterGroup }): void {
+	const { editing, group, next } = place;
 	const statementEl = parentEl.createDiv({ cls: "filter-statement" });
 	const expressionEl = statementEl.createDiv({ cls: ["filter-expression", "metadata-property"] });
-	renderLeftSide(expressionEl, rule, group, editing);
-	const rightEl = createRightSide(expressionEl, statementEl, rule, editing);
+	const fieldsEl = expressionEl.createDiv({ cls: "note-compass-filter-fields" });
+	renderLeftSide(fieldsEl, rule, group, editing, () => next.request(group, index, "operator"));
+	const right = createRightSide(fieldsEl, statementEl, rule, editing, () => next.request(group, index, "value"));
 	const actionsEl = expressionEl.createDiv({ cls: "filter-row-actions" });
 	iconButton(actionsEl, "trash-2", t("removeFilter"), () => editing.change(() => removeFrom(place, rule)));
 	const inapplicable = inapplicableRule(rule, editing.propertyTypes);
 	if (inapplicable) statementEl.createDiv({ cls: "filter-row-error", text: inapplicable });
-	if (rightEl.childElementCount === 0) rightEl.addClass("is-empty");
+	if (right.valueEl.childElementCount === 0) right.valueEl.addClass("is-empty");
+	const part = next.take(group, index);
+	if (part === "operator") right.operator.open();
+	if (part === "value") right.valueEl.querySelector<HTMLInputElement>("input")?.focus();
 }
 
-function renderLeftSide(expressionEl: HTMLElement, rule: FilterRule, group: FilterGroup, editing: FilterEditing): void {
+function showFullLabel(combobox: Combobox, item: ComboboxItem | undefined): void {
+	if (item) combobox.buttonEl.setAttribute("aria-label", item.label);
+	else combobox.buttonEl.removeAttribute("aria-label");
+}
+
+function renderLeftSide(expressionEl: HTMLElement, rule: FilterRule, group: FilterGroup, editing: FilterEditing, chooseOperatorNext: () => void): void {
 	const combobox = new Combobox(expressionEl, {
 		items: () => fieldItems(editing),
 		placeholder: t("property"),
 		searchPlaceholder: t("comboboxSearch"),
 		extraItem: (query, items) => (query === "" || items.some((item) => item.label === query) ? undefined : { value: PROPERTY_PREFIX + query, label: query, icon: PROPERTY_ICONS.text }),
-		onSelect: (item) =>
+		onSelect: (item) => {
+			chooseOperatorNext();
 			editing.change(() => {
 				if (item.value.startsWith(FILE_FIELD_PREFIX)) {
 					changeRuleField(group, rule, item.value.slice(FILE_FIELD_PREFIX.length));
@@ -217,10 +261,13 @@ function renderLeftSide(expressionEl: HTMLElement, rule: FilterRule, group: Filt
 				if (!target) return;
 				writeProperty(target, item.value.slice(PROPERTY_PREFIX.length));
 				fitRuleToProperty(target, editing.propertyTypes);
-			}),
+			});
+		},
 	});
 	combobox.buttonEl.addClass("filter-property-select");
-	combobox.setValue(rule.kind === "property" && rule.property === "" ? undefined : selectedField(rule, editing));
+	const selected = rule.kind === "property" && rule.property === "" ? undefined : selectedField(rule, editing);
+	combobox.setValue(selected);
+	showFullLabel(combobox, selected);
 }
 
 function selectedField(rule: FilterRule, editing: FilterEditing): ComboboxItem {
@@ -248,23 +295,34 @@ function fieldItems(editing: FilterEditing): ComboboxItem[] {
 	return [...FILE_FIELDS.map(fileFieldItem), ...properties];
 }
 
-function createRightSide(expressionEl: HTMLElement, statementEl: HTMLElement, rule: FilterRule, editing: FilterEditing): HTMLElement {
+function createRightSide(
+	expressionEl: HTMLElement,
+	statementEl: HTMLElement,
+	rule: FilterRule,
+	editing: FilterEditing,
+	chooseValueNext: () => void,
+): { operator: Combobox; valueEl: HTMLElement } {
 	const unchosen = rule.kind === "property" && rule.property === "";
 	const type = ruleValueType(rule, editing.propertyTypes);
-	const { operator } = rule.condition;
-	const operators = Object.entries(operatorOptions(type, operator)).map(([value, label]) => ({ value, label }));
+	const choice = String(readConditionField(rule, "operator"));
+	const operators = Object.entries(operatorOptions(type, choice)).map(([value, label]) => ({ value, label }));
 	const combobox = new Combobox(expressionEl, {
 		items: () => operators,
 		placeholder: "",
 		searchPlaceholder: t("comboboxSearch"),
-		onSelect: (item) => editing.change(() => writeConditionField(rule, "operator", item.value, editing.propertyTypes)),
+		onSelect: (item) => {
+			chooseValueNext();
+			editing.change(() => writeConditionField(rule, "operator", item.value, editing.propertyTypes));
+		},
 	});
 	combobox.buttonEl.addClass("filter-operator");
-	combobox.setValue(operators.find((item) => item.value === operator)).setDisabled(unchosen);
-	const rightEl = expressionEl.createDiv({ cls: ["filter-rhs-container", "metadata-property-value"] });
-	const shape = valueShape(type, operator);
-	if (!unchosen && shape !== undefined) renderConditionValue(rightEl, statementEl, rule, shape, editing);
-	return rightEl;
+	const selected = operators.find((item) => item.value === choice);
+	combobox.setValue(selected).setDisabled(unchosen);
+	showFullLabel(combobox, selected);
+	const valueEl = expressionEl.createDiv({ cls: ["filter-rhs-container", "metadata-property-value"] });
+	const shape = valueShape(type, rule.condition.operator);
+	if (!unchosen && shape !== undefined) renderConditionValue(valueEl, statementEl, rule, shape, editing);
+	return { operator: combobox, valueEl };
 }
 
 function valueSuggestions(rule: FilterRule, shape: ValueShape): Suggestions | undefined {
@@ -322,11 +380,7 @@ function renderConditionValue(rowEl: HTMLElement, statementEl: HTMLElement, rule
 		});
 		return;
 	}
-	new DropdownComponent(rowEl)
-		.addOptions(dateModeOptions())
-		.setValue(readText("dateMode"))
-		.onChange((mode) => write("dateMode", mode));
-	if (readText("dateMode") === "fixed") {
+	if (readConditionField(rule, "date") !== undefined) {
 		const errorEl = statementEl.createDiv({ cls: "filter-row-error" });
 		const valid = (value: string) => {
 			const error = value.trim() === "" ? undefined : fixedDateError(value.trim());
@@ -346,11 +400,25 @@ function renderConditionValue(rowEl: HTMLElement, statementEl: HTMLElement, rule
 		});
 		return;
 	}
-	new DropdownComponent(rowEl)
-		.addOptions(directionOptions())
-		.setValue(readText("direction"))
-		.onChange((direction) => write("direction", direction));
-	if (readText("direction") !== "today") numberInput(rowEl, readNumber("days"), numberEdit("days"), 1);
+	const days = textInput(rowEl, signedDays(readNumber("days")), "±0", {
+		typing: (value) => {
+			if (isSignedInteger(value)) draft("days", Number(value));
+		},
+		commit: (value) => {
+			if (isSignedInteger(value)) write("days", Number(value));
+		},
+	});
+	days.inputEl.inputMode = "numeric";
+	days.inputEl.addClass("note-compass-filter-days");
+	rowEl.createSpan({ cls: "note-compass-filter-unit", text: t("daysUnit") });
+}
+
+function signedDays(days: number): string {
+	return days > 0 ? `+${days}` : String(days);
+}
+
+function isSignedInteger(value: string): boolean {
+	return /^[+-]?\d+$/.test(value.trim());
 }
 
 interface TextEdit {
@@ -369,13 +437,10 @@ function textInput(parentEl: HTMLElement, value: string, placeholder: string, ed
 	return text;
 }
 
-function numberInput(parentEl: HTMLElement, value: number, edit: TextEdit, min?: number): void {
+function numberInput(parentEl: HTMLElement, value: number, edit: TextEdit): void {
 	const text = textInput(parentEl, String(value), "", edit);
 	text.inputEl.type = "number";
 	text.inputEl.addClass("note-compass-filter-number");
-	if (min === undefined) return;
-	text.inputEl.min = String(min);
-	text.inputEl.step = "1";
 }
 
 function textIconButton(parentEl: HTMLElement, icon: string, label: string, onClick: () => void): void {

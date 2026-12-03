@@ -250,6 +250,7 @@
 }
 
 .note-compass-filter .filter-statement {
+	flex: 1 1 auto;
 	min-width: 0;
 }
 
@@ -270,14 +271,29 @@
 .note-compass-filter .filter-expression .filter-property-select {
 	flex: 0 1 12em;
 	min-width: 6em;
+	max-width: 12em;
 }
 
 .note-compass-filter .filter-expression .filter-operator {
+	flex: 0 1 auto;
+	min-width: 6em;
+	max-width: 14em;
 	border-inline: 1px solid var(--background-modifier-border);
 }
 
+.note-compass-filter .filter-expression .combobox-button {
+	overflow: hidden;
+}
+
+.note-compass-filter .filter-expression .combobox-button-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .note-compass-filter .filter-rhs-container {
-	flex: 1 1 8em;
+	flex: 1 1 7em;
 	min-width: 0;
 	gap: var(--size-2-2);
 }
@@ -288,51 +304,70 @@
 	width: 100%;
 }
 
-.note-compass-filter .filter-rhs-container input[type="number"] {
+.note-compass-filter .filter-rhs-container input[type="number"],
+.note-compass-filter .filter-rhs-container input.note-compass-filter-days {
 	flex: 0 1 5em;
+}
+
+.note-compass-filter .note-compass-filter-unit {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding-inline-end: var(--size-4-2);
+	white-space: nowrap;
 }
 
 .note-compass-filter .filter-group-actions {
 	gap: var(--size-4-2);
 }
 
-.note-compass-filter {
-	container: note-compass-filter / inline-size;
+.note-compass-filter .filter-statement {
+	container: note-compass-filter-statement / inline-size;
 }
 
-@container note-compass-filter (max-width: 28em) {
+.note-compass-filter .note-compass-filter-fields {
+	display: contents;
+}
+
+@container note-compass-filter-statement (max-width: 28em) {
 	.note-compass-filter .filter-expression {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--size-2-2);
+		overflow: visible;
+		background: transparent;
+		box-shadow: none;
 	}
 
-	.note-compass-filter .filter-expression .filter-property-select {
-		grid-column: 1;
-		grid-row: 1;
-		width: 100%;
+	.note-compass-filter .note-compass-filter-fields {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-width: 0;
+		overflow: hidden;
+		border-radius: var(--radius-s);
+		background: var(--background-primary);
+		box-shadow: 0 0 0 1px var(--background-modifier-border);
 	}
 
-	.note-compass-filter .filter-expression .filter-row-actions {
-		grid-column: 2;
-		grid-row: 1;
-	}
-
-	.note-compass-filter .filter-expression .filter-operator {
-		grid-column: 1 / -1;
-		grid-row: 2;
-		width: 100%;
-		border-inline: none;
-		border-top: 1px solid var(--background-modifier-border);
-	}
-
+	.note-compass-filter .filter-expression .filter-property-select,
+	.note-compass-filter .filter-expression .filter-operator,
 	.note-compass-filter .filter-expression .filter-rhs-container {
-		grid-column: 1 / -1;
-		grid-row: 3;
+		flex: 0 0 auto;
+		width: 100%;
+		max-width: none;
+	}
+
+	.note-compass-filter .filter-expression .filter-operator,
+	.note-compass-filter .filter-expression .filter-rhs-container {
+		border-inline: none;
 		border-top: 1px solid var(--background-modifier-border);
 	}
 
 	.note-compass-filter .filter-expression .filter-rhs-container.is-empty {
 		display: none;
+	}
+
+	.note-compass-filter .filter-expression .filter-row-actions {
+		margin-inline-start: 0;
 	}
 }
 

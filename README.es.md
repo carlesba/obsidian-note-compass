@@ -348,7 +348,7 @@ Los operadores dependen del tipo del valor, en el orden en que los ofrece Bases:
 - Texto: es, no es, empieza por, termina en, está vacío, contiene, contiene alguno de, contiene todos, y sus negaciones.
 - Lista: es exactamente, no es exactamente, está vacío, contiene, contiene alguno de, contiene todos, y sus negaciones.
 - Número: =, ≠, <, ≤, >, ≥, está vacío, no está vacío.
-- Fecha: en, no en, antes de, en o antes de, después de, en o después de, está vacío, no está vacío. Una fecha es un día fijo, hoy, o un número de días atrás o desde hoy, que se calcula cada vez que se abre el selector.
+- Fecha: en, no en, antes de, en o antes de, después de, en o después de, está vacío, no está vacío. Cada comparación aparece dos veces: con un día fijo escrito como `YYYY-MM-DD` y relativa a hoy, como `en o después de hoy ±` con `-7` días. El día relativo se calcula cada vez que se abre el selector.
 - Casilla de verificación: es, no es, con una casilla para verdadero o falso.
 
 "Enlaza a una nota" se escribe como `archivo enlaza a <nota>`, y "enlazada desde una nota" como `enlaces de retorno del archivo contiene <nota>`. Para "contiene alguno de" y "contiene todos", escribe los valores separados por comas.

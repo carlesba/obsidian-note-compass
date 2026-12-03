@@ -8,7 +8,9 @@ import type { FileField, FilterGroup, FilterMode, FilterNode, FilterRule, Proper
 
 export type RuleField = "property" | FileField;
 
-export type ConditionField = "operator" | "text" | "texts" | "number" | "boolean" | "dateMode" | "date" | "days" | "direction";
+export type ConditionField = "operator" | "text" | "texts" | "number" | "boolean" | "date" | "days";
+
+const RELATIVE_CHOICE = " ±today";
 
 const FILTER_MODE_KEYS: Record<FilterMode, TranslationKey> = { all: "modeAll", any: "modeAny", none: "modeNone" };
 
@@ -39,11 +41,23 @@ export function filterModeOptions(): Record<FilterMode, string> {
 	return translatedLabels(FILTER_MODE_KEYS);
 }
 
-export function operatorOptions(type: ValueType, current?: Operator): Record<string, string> {
+export function operatorOptions(type: ValueType, current?: string): Record<string, string> {
 	const options: Record<string, string> = {};
-	for (const operator of OPERATORS_BY_TYPE[type]) options[operator] = operatorLabel(operator);
-	if (current !== undefined && !(current in options)) options[current] = t("operatorDoesNotApply", { operator: operatorLabel(current) });
+	const operators = OPERATORS_BY_TYPE[type];
+	const takesDate = (operator: Operator) => valueShape(type, operator) === "date";
+	for (const operator of operators.filter(takesDate)) options[operator] = operatorLabel(operator);
+	for (const operator of operators.filter(takesDate)) options[operator + RELATIVE_CHOICE] = relativeOperatorLabel(operator);
+	for (const operator of operators.filter((operator) => !takesDate(operator))) options[operator] = operatorLabel(operator);
+	if (current !== undefined && !(current in options)) options[current] = t("operatorDoesNotApply", { operator: choiceLabel(current) });
 	return options;
+}
+
+function relativeOperatorLabel(operator: string): string {
+	return t("relativeOperator", { operator: operatorLabel(operator) });
+}
+
+function choiceLabel(choice: string): string {
+	return choice.endsWith(RELATIVE_CHOICE) ? relativeOperatorLabel(choice.slice(0, -RELATIVE_CHOICE.length)) : operatorLabel(choice);
 }
 
 export function ruleField(rule: FilterRule): RuleField {
@@ -162,26 +176,28 @@ export function describeValue(value: number | DateValue): string {
 
 export function readConditionField(rule: FilterRule, field: ConditionField): unknown {
 	const { condition } = rule;
-	if (field === "operator") return condition.operator;
 	const { value } = condition;
+	if (field === "operator") return isDateValue(value) && value.kind === "relative" ? condition.operator + RELATIVE_CHOICE : condition.operator;
 	if (field === "text") return typeof value === "string" ? value : undefined;
 	if (field === "texts") return Array.isArray(value) ? value.join(", ") : undefined;
 	if (field === "number") return typeof value === "number" ? value : undefined;
 	if (field === "boolean") return typeof value === "boolean" ? value : undefined;
 	if (!isDateValue(value)) return undefined;
-	if (field === "dateMode") return value.kind;
-	if (field === "date") return value.kind === "fixed" ? value.date : "";
-	const days = value.kind === "relative" ? value.days : 0;
-	if (field === "days") return Math.abs(days);
-	return days < 0 ? "ago" : days > 0 ? "fromNow" : "today";
+	if (field === "date") return value.kind === "fixed" ? value.date : undefined;
+	return value.kind === "relative" ? value.days : undefined;
 }
 
 export function writeConditionField(rule: FilterRule, field: ConditionField, value: unknown, types: Record<string, string>): void {
 	const type = ruleValueType(rule, types);
 	const { condition } = rule;
 	if (field === "operator") {
-		const operator = OPERATORS_BY_TYPE[type].find((candidate) => candidate === value);
-		if (operator) rule.condition = conditionFor(type, operator, condition);
+		const choice = typeof value === "string" ? value : "";
+		const relative = choice.endsWith(RELATIVE_CHOICE);
+		const chosen = relative ? choice.slice(0, -RELATIVE_CHOICE.length) : choice;
+		const operator = OPERATORS_BY_TYPE[type].find((candidate) => candidate === chosen);
+		if (!operator || (relative && valueShape(type, operator) !== "date")) return;
+		const next = conditionFor(type, operator, condition);
+		rule.condition = isDateValue(next.value) ? { operator, value: dateOfKind(next.value, relative ? "relative" : "fixed") } : next;
 		return;
 	}
 	const shape = valueShape(type, condition.operator);
@@ -205,20 +221,13 @@ function splitValues(text: string): string[] {
 		.filter((item) => item !== "");
 }
 
-function dateFor(date: DateValue, field: ConditionField, value: unknown): DateValue {
-	const days = date.kind === "relative" ? date.days : 0;
-	if (field === "dateMode") {
-		if (value === date.kind) return date;
-		return value === "fixed" ? { kind: "fixed", date: "" } : { kind: "relative", days: 0 };
-	}
-	if (field === "date" && typeof value === "string" && date.kind === "fixed") return { kind: "fixed", date: value.trim() };
-	if (field === "days" && typeof value === "number" && Number.isInteger(value) && value >= 1 && date.kind === "relative") {
-		return { kind: "relative", days: days < 0 ? -value : value };
-	}
-	if (field === "direction" && date.kind === "relative") {
-		const count = Math.max(1, Math.abs(days));
-		return { kind: "relative", days: value === "ago" ? -count : value === "fromNow" ? count : 0 };
-	}
-	return date;
+function dateOfKind(date: DateValue, kind: DateValue["kind"]): DateValue {
+	if (date.kind === kind) return date;
+	return kind === "fixed" ? { kind: "fixed", date: "" } : { kind: "relative", days: 0 };
 }
 
+function dateFor(date: DateValue, field: ConditionField, value: unknown): DateValue {
+	if (field === "date" && typeof value === "string" && date.kind === "fixed") return { kind: "fixed", date: value.trim() };
+	if (field === "days" && typeof value === "number" && Number.isInteger(value) && date.kind === "relative") return { kind: "relative", days: value };
+	return date;
+}

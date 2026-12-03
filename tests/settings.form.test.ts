@@ -72,8 +72,28 @@ function propertyRule(property: string, condition: Condition): PropertyRule {
 	return { kind: "property", property, condition };
 }
 
-test("operator options follow the conditions table for every property type", () => {
-	for (const type of PROPERTY_TYPES) assert.deepEqual(Object.keys(operatorOptions(propertyValueType(type))), OPERATORS_BY_TYPE[propertyValueType(type)]);
+test("operator options follow the conditions table for every non-date property type", () => {
+	for (const type of PROPERTY_TYPES.map(propertyValueType).filter((type) => type !== "date")) assert.deepEqual(Object.keys(operatorOptions(type)), OPERATORS_BY_TYPE[type]);
+});
+
+test("date operator options offer each comparison against a fixed date and relative to today", () => {
+	assert.deepEqual(operatorOptions("date"), {
+		on: "on",
+		"not on": "not on",
+		before: "before",
+		"on or before": "on or before",
+		after: "after",
+		"on or after": "on or after",
+		"on ±today": "on today ±",
+		"not on ±today": "not on today ±",
+		"before ±today": "before today ±",
+		"on or before ±today": "on or before today ±",
+		"after ±today": "after today ±",
+		"on or after ±today": "on or after today ±",
+		"is empty": "is empty",
+		"is not empty": "is not empty",
+	});
+	assert.equal(operatorOptions("number", "after ±today")["after ±today"], "after today ± (does not apply)");
 });
 
 test("operator options keep a stored operator that the type does not offer", () => {
@@ -169,26 +189,27 @@ test("changing the operator keeps a value of the same shape and converts or drop
 	assert.equal(readConditionField(rating, "operator"), "≥");
 });
 
-test("date values map onto a mode, a date, a number of days and a direction", () => {
+test("a date condition's operator choice carries whether it is fixed or relative, and its value is a date or signed days", () => {
 	const DUE_DATE = { due: "date" };
 	const rule = propertyRule("due", { operator: "before", value: { kind: "relative", days: -3 } });
 	const read = (fields: ConditionField[]) => fields.map((field) => readConditionField(rule, field));
-	assert.deepEqual(read(["dateMode", "days", "direction"]), ["relative", 3, "ago"]);
-	writeConditionField(rule, "direction", "fromNow", DUE_DATE);
-	assert.equal(readConditionField(rule, "direction"), "fromNow");
+	assert.deepEqual(read(["operator", "days", "date"]), ["before ±today", -3, undefined]);
 	writeConditionField(rule, "days", 5, DUE_DATE);
+	assert.deepEqual(rule.condition, { operator: "before", value: { kind: "relative", days: 5 } });
 	writeConditionField(rule, "days", 0, DUE_DATE);
-	assert.deepEqual(readConditionField(rule, "days"), 5);
-	writeConditionField(rule, "direction", "today", DUE_DATE);
-	assert.deepEqual(read(["direction", "days"]), ["today", 0]);
-	writeConditionField(rule, "direction", "ago", DUE_DATE);
-	assert.deepEqual(rule.condition, { operator: "before", value: { kind: "relative", days: -1 } });
-	writeConditionField(rule, "days", 5, DUE_DATE);
-	assert.deepEqual(rule.condition, { operator: "before", value: { kind: "relative", days: -5 } });
-	writeConditionField(rule, "dateMode", "fixed", DUE_DATE);
+	writeConditionField(rule, "days", 1.5, DUE_DATE);
+	assert.deepEqual(rule.condition, { operator: "before", value: { kind: "relative", days: 0 } });
+	writeConditionField(rule, "operator", "on or after ±today", DUE_DATE);
+	assert.deepEqual(rule.condition, { operator: "on or after", value: { kind: "relative", days: 0 } });
+	writeConditionField(rule, "operator", "after", DUE_DATE);
+	assert.deepEqual(read(["operator", "date", "days"]), ["after", "", undefined]);
 	writeConditionField(rule, "date", " 2024-03-05 ", DUE_DATE);
-	assert.deepEqual(rule.condition, { operator: "before", value: { kind: "fixed", date: "2024-03-05" } });
-	assert.equal(readConditionField(rule, "dateMode"), "fixed");
+	writeConditionField(rule, "operator", "on", DUE_DATE);
+	assert.deepEqual(rule.condition, { operator: "on", value: { kind: "fixed", date: "2024-03-05" } });
+	writeConditionField(rule, "operator", "is empty ±today", DUE_DATE);
+	assert.equal(readConditionField(rule, "operator"), "on");
+	writeConditionField(rule, "operator", "after ±today", DUE_DATE);
+	assert.deepEqual(rule.condition, { operator: "after", value: { kind: "relative", days: 0 } });
 	assert.equal(fixedDateError("2024-03-05"), undefined);
 	assert.ok(fixedDateError("05/03/2024"));
 });

@@ -84,14 +84,6 @@ export function adjacentEntryName(entry: AdjacentEntry): string {
 	return t(ADJACENT_ENTRY_KEYS[entry]);
 }
 
-export function dateModeOptions(): Record<"fixed" | "relative", string> {
-	return { fixed: t("fixedDate"), relative: t("relativeToToday") };
-}
-
-export function directionOptions(): Record<"ago" | "today" | "fromNow", string> {
-	return { ago: t("daysAgo"), today: t("today"), fromNow: t("daysFromNow") };
-}
-
 export type ListField =
 	| "prefix"
 	| "prefixColor"

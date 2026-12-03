@@ -122,7 +122,7 @@ A filter lists the notes that match a set of conditions. It offers the same fiel
 1. Choose "Add filter" to add a row to the group. The new row starts on the first field, `file`.
 2. Choose how the group matches: "All the following are true", "Any of the following are true" or "None of the following are true". A note is listed when it matches every filter in the group, at least one, or none of them. This choice appears once the group holds a row.
 3. Choose what the row tests from its first selector, which lists the file fields below and then the vault's properties, each with its type's icon. Type in its search box to narrow the list, or to use a property no note has yet.
-4. Choose the operator from the second selector, which offers only the operators for that field's type, then the value, such as `file in folder projects`, `file backlinks contains Weekly review` or `modified time after 7 days ago`.
+4. Choose the operator from the second selector, which offers only the operators for that field's type, then the value. Choosing a field opens the operator selector, and choosing an operator moves to the value. Examples are `file in folder projects`, `file backlinks contains Weekly review` or `modified time after 7 days ago`.
 5. Choose "Add filter group" to add a group inside it with its own choice.
 
 Groups can sit inside groups up to three levels deep, counting the filter itself. The trash button on a row or on an inner group removes it, and removing the last row of an inner group removes the group too. A new filter has no rows and lists nothing until you add one, and an empty group inside a filter is left out of the matching.
@@ -149,7 +149,7 @@ The operators follow the value's type, in the order Bases offers them:
 | Text | is, is not, starts with, ends with, is empty, contains, contains any of, contains all of, and the negations. |
 | List | is exactly, is not exactly, is empty, contains, contains any of, contains all of, and the negations. |
 | Number | =, ≠, <, ≤, >, ≥, is empty, is not empty. |
-| Date | on, not on, before, on or before, after, on or after, is empty, is not empty. A date is a fixed day, today, or a number of days ago or from now, worked out each time the picker opens. |
+| Date | on, not on, before, on or before, after, on or after, is empty, is not empty. Each comparison comes twice: against a fixed day typed as `YYYY-MM-DD`, and relative to today, such as `on or after today ±` with `-7` days. The relative day is worked out each time the picker opens. |
 | Checkbox | is, is not, with a checkbox for true or false. |
 
 "Links to note" means `file links to <note>`, and "linked from note" means `file backlinks contains <note>`. For "contains any of" and "contains all of", type the values separated by commas.
