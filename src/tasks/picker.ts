@@ -41,10 +41,10 @@ export function taskText(task: TaskLine): string {
 
 export function taskChoices(command: TaskCommand, tasks: readonly SourcedTask[], query: string, stagedCount = 0, showsNotes = spansNotes(tasks)): TaskChoice[] {
 	const matching = query ? tasks.filter((task) => matchesInOrder(query, taskText(task))) : [...tasks];
-	return shownTaskSections(command).flatMap((section): TaskChoice[] => {
+	const choices = shownTaskSections(command).flatMap((section): TaskChoice[] => {
 		if (section === "applyToAll") {
-			if (!command.selectAll || matching.length < 2) return [];
-			return [choice({ mark: ALL_MARK, content: t("applyToAllTasks", { count: matching.length }) }, { action: "all", tasks: matching })];
+			if (!command.selectAll || tasks.length < 2) return [];
+			return [choice({ mark: ALL_MARK, content: t("applyToAllTasks", { count: tasks.length }) }, { action: "all", tasks: [...tasks] })];
 		}
 		if (section === "tasks") return matching.map((task) => choice(taskParts(task, showsNotes), { action: "task", task }));
 		return [
@@ -52,6 +52,7 @@ export function taskChoices(command: TaskCommand, tasks: readonly SourcedTask[],
 			choice({ mark: CANCEL_MARK, content: t("cancelTaskProcessing") }, { action: "cancel" }),
 		];
 	});
+	return query ? choices.filter((candidate) => candidate.action.action === "task" || matchesInOrder(query, candidate.parts.content)) : choices;
 }
 
 export function spansNotes(tasks: readonly SourcedTask[]): boolean {

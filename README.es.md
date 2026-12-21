@@ -227,9 +227,9 @@ Añade una tarea abierta `[ ]` al final de otra nota y cambia "Estado" en la ori
 ![El menú de acciones, ¿Qué acción aplicar?, con ✅ Completar, 🚫 Cancelar, ➡️ Migrar y 📅 Programar](docs/images/task-actions.png)
 
 - Escribe para filtrar el texto de las tareas, sin distinguir mayúsculas y con coincidencia en orden. Cada tecla de "Teclas" ejecuta lo que tiene asignado; cualquier otra tecla, o ⚙, abre todas las acciones.
-- El interruptor `⚡ Aplicar a todas` de "Filas del selector" añade `⚡ Aplicar a las N tareas` cuando coinciden más de una con la búsqueda. Solo aplica a esas tareas, no a toda la nota.
+- El interruptor `⚡ Aplicar a todas` de "Filas del selector" añade `⚡ Aplicar a las N tareas` cuando el selector muestra más de una tarea. Aplica a todas las tareas del selector, sea cual sea la búsqueda. Lo que escribes filtra todas las filas, también estas: escribir `ter` encuentra `🏁 Terminar`.
 - Con "Modo por lotes" activado, cada elección queda pendiente y el selector vuelve a abrirse con las tareas restantes y la búsqueda vacía. `🏁 Terminar` · N cambios guarda todo. `🛑 Cancelar` o Escape en el selector de tareas descarta todo. Escape en el selector de acciones o destinos solo vuelve atrás y conserva los cambios pendientes.
-- Procesar la última tarea termina automáticamente. Elegir `⚡ Aplicar a las N tareas` también termina de inmediato, aunque la búsqueda oculte otras tareas.
+- Procesar la última tarea termina automáticamente. Elegir `⚡ Aplicar a las N tareas` también termina de inmediato.
 - Sin "Modo por lotes", una elección se guarda de inmediato y cierra el selector; Escape no la deshace. En ambos modos, las líneas originales modificadas desde que se abrió el selector se omiten con un aviso.
 
 ### Valores de un comando nuevo

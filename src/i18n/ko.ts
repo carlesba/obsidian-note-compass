@@ -551,7 +551,7 @@ export const ko: Translation = {
 	taskStatusesDesc: "비워 두면 모든 작업을 표시합니다.",
 	taskPickerRows: "선택기 행",
 	taskApplyToAllRow: "⚡ 모두에 적용",
-	taskApplyToAllRowDesc: "검색과 일치하는 모든 작업에 동작을 적용합니다. 일치하는 작업이 둘 이상일 때 표시됩니다.",
+	taskApplyToAllRowDesc: "목록의 모든 작업에 동작을 적용합니다. 작업이 둘 이상일 때 표시됩니다.",
 	taskTasksRow: "작업",
 	taskTasksRowDesc: "처리할 작업입니다. 행을 끌어 순서를 바꾸세요. 선택기를 열면 맨 위 행이 선택됩니다.",
 	taskFinishRow: "🏁 처리 끝내기 · 🛑 취소",

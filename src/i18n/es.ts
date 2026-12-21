@@ -550,7 +550,7 @@ export const es: Translation = {
 	taskStatusesDesc: "Déjalo vacío para listar todas las tareas.",
 	taskPickerRows: "Filas del selector",
 	taskApplyToAllRow: "⚡ Aplicar a todas",
-	taskApplyToAllRowDesc: "Aplica una acción a todas las tareas que coinciden con la búsqueda. Se muestra cuando coincide más de una tarea.",
+	taskApplyToAllRowDesc: "Aplica una acción a todas las tareas de la lista. Se muestra cuando hay más de una tarea.",
 	taskTasksRow: "Tareas",
 	taskTasksRowDesc: "Las tareas a procesar. Arrastra las filas para ordenarlas; la fila superior queda seleccionada al abrir el selector.",
 	taskFinishRow: "🏁 Terminar · 🛑 Cancelar",

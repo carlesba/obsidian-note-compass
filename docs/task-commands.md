@@ -26,7 +26,7 @@ Each command has its own page under Settings → Note Compass → Tasks.
 | Tasks to list | Status pills | Lists tasks with these checkbox characters. Empty means every task. |
 | Tasks to skip | Status pills | Excludes these statuses even when listed above. Empty means none. |
 | Options | Batch mode | Stages changes until you finish instead of writing immediately. |
-| Picker rows | Row list | Drag `⚡ Apply to all`, Tasks and `🏁 Finish processing · 🛑 Cancel` into the order the task picker shows them, so the top row is selected when it opens. The toggle on `⚡ Apply to all` adds `⚡ Apply to all N tasks` when more than one task matches the typed search. The finish row is listed only in batch mode and keeps its place while batch mode is off. |
+| Picker rows | Row list | Drag `⚡ Apply to all`, Tasks and `🏁 Finish processing · 🛑 Cancel` into the order the task picker shows them, so the top row is selected when it opens. The toggle on `⚡ Apply to all` adds `⚡ Apply to all N tasks` when the picker lists more than one task. Typing filters every row, these included, so typing `fin` finds `🏁 Finish processing`. The finish row is listed only in batch mode and keeps its place while batch mode is off. |
 | Actions | Action list | Add, drag to reorder, duplicate or delete actions; click a row to edit it inline. |
 | Keymap | Key, Runs | Binds Enter, Cmd+Enter (Ctrl+Enter on Windows and Linux), Alt+Enter or Shift+Enter to an action, "Show the actions menu" or, in batch mode, `🏁 Finish processing`. Add with `+`, remove with ×. |
 
@@ -89,12 +89,12 @@ Type to filter task text; matching is case-insensitive and in order, like the ot
 | --- | --- |
 | A key from "Keymap" on a task | Runs the bound action on that task, or `🏁 Finish processing` writes all staged changes. |
 | Any other key, or ⚙ | Opens the menu of all actions, including the bound ones. |
-| `⚡ Apply to all N tasks` | Uses the chosen action on every task matching the search, not every task in the note. |
+| `⚡ Apply to all N tasks` | Uses the chosen action on every task in the picker, whatever the search shows. |
 | `🏁 Finish processing` · N changes | Writes all staged changes and closes. |
 | `🛑 Cancel` or Escape in the task picker | Discards all staged changes. |
 | Escape in the action or destination picker | Goes back without discarding earlier staged changes. |
 
-With "Batch mode" on, each choice is staged and the task picker reopens with the remaining tasks and an empty search. Processing the last task finishes automatically. Choosing `⚡ Apply to all N tasks` also finishes immediately, even if the search left other tasks hidden.
+With "Batch mode" on, each choice is staged and the task picker reopens with the remaining tasks and an empty search. Processing the last task finishes automatically. Choosing `⚡ Apply to all N tasks` also finishes immediately.
 
 With "Batch mode" off, one choice writes immediately and closes the picker. Escape cannot undo a change already written. In either mode, source lines changed since the picker opened are skipped with a notice.
 

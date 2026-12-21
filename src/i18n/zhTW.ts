@@ -551,7 +551,7 @@ export const zhTW: Translation = {
 	taskStatusesDesc: "留空則列出所有任務。",
 	taskPickerRows: "選擇器列",
 	taskApplyToAllRow: "⚡ 套用到全部",
-	taskApplyToAllRowDesc: "將動作套用到所有符合搜尋的任務。符合的任務多於一個時顯示。",
+	taskApplyToAllRowDesc: "將動作套用到清單中的所有任務。任務多於一個時顯示。",
 	taskTasksRow: "任務",
 	taskTasksRowDesc: "要處理的任務。拖曳列以調整順序；開啟選擇器時會選取最上面的列。",
 	taskFinishRow: "🏁 結束處理 · 🛑 取消",

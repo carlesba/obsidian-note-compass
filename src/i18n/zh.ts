@@ -551,7 +551,7 @@ export const zh: Translation = {
 	taskStatusesDesc: "留空则列出所有任务。",
 	taskPickerRows: "选择器行",
 	taskApplyToAllRow: "⚡ 应用到全部",
-	taskApplyToAllRowDesc: "将操作应用到所有匹配搜索的任务。匹配的任务多于一个时显示。",
+	taskApplyToAllRowDesc: "将操作应用到列表中的所有任务。任务多于一个时显示。",
 	taskTasksRow: "任务",
 	taskTasksRowDesc: "要处理的任务。拖动行以调整顺序；打开选择器时会选中最上面的行。",
 	taskFinishRow: "🏁 结束处理 · 🛑 取消",

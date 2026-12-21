@@ -551,7 +551,7 @@ export const ja: Translation = {
 	taskStatusesDesc: "空にするとすべてのタスクを表示します。",
 	taskPickerRows: "ピッカーの行",
 	taskApplyToAllRow: "⚡ すべてに適用",
-	taskApplyToAllRowDesc: "検索に一致するすべてのタスクにアクションを適用します。一致するタスクが 2 件以上のときに表示されます。",
+	taskApplyToAllRowDesc: "リストのすべてのタスクにアクションを適用します。タスクが 2 件以上のときに表示されます。",
 	taskTasksRow: "タスク",
 	taskTasksRowDesc: "処理するタスクです。行をドラッグして並べ替えます。ピッカーを開くと一番上の行が選択されます。",
 	taskFinishRow: "🏁 処理を終了 · 🛑 キャンセル",

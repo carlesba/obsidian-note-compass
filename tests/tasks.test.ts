@@ -203,9 +203,16 @@ test("the task picker adds an apply-to-all row first and a finish row last when 
 	assert.deepEqual(choiceTargets(full[2].action), [tasks[1]]);
 	assert.deepEqual(choiceTargets(full[4].action), []);
 	const typed = taskChoices(command({ selectAll: true, batch: true }), tasks, "a");
-	assert.deepEqual(typed.map((choice) => choice.parts.content), ["Apply to all 3 tasks", "Alpha", "Beta", "Gamma", "Finish processing", "Cancel"]);
+	assert.deepEqual(typed.map((choice) => choice.parts.content), ["Apply to all 3 tasks", "Alpha", "Beta", "Gamma", "Cancel"]);
 	const narrowed = taskChoices(command({ selectAll: true, batch: true }), tasks, "be");
-	assert.deepEqual(narrowed.map((choice) => choice.parts.content), ["Beta", "Finish processing", "Cancel"]);
+	assert.deepEqual(narrowed.map((choice) => choice.parts.content), ["Beta"]);
+	const finishing = taskChoices(command({ selectAll: true, batch: true }), tasks, "fin");
+	assert.deepEqual(finishing.map((choice) => choice.parts.content), ["Finish processing"]);
+	const cancelling = taskChoices(command({ selectAll: true, batch: true }), tasks, "cancel");
+	assert.deepEqual(cancelling.map((choice) => choice.parts.content), ["Cancel"]);
+	const applying = taskChoices(command({ selectAll: true, batch: true }), tasks, "apply");
+	assert.deepEqual(applying.map((choice) => choice.parts.content), ["Apply to all 3 tasks"]);
+	assert.deepEqual(choiceTargets(applying[0].action), tasks);
 	const two = taskChoices(command({ selectAll: true, batch: false }), tasks, "ph");
 	assert.deepEqual(two.map((choice) => choice.parts.content), ["Alpha"]);
 });
@@ -328,16 +335,14 @@ test("batch staging defers writes, removes chosen tasks and supports finish, can
 	assert.equal(finishChoice?.parts.value, "1 change");
 });
 
-test("batch select-all stages every matching task and finishes even with unmatched tasks left", () => {
+test("batch select-all stages every task and finishes even with tasks left", () => {
 	const context = applyContext([{ path: "a.md", content: "" }], "a.md");
 	const tasks = [sourced("- [ ] Alpha"), sourced("- [ ] Alpine", 1), sourced("- [ ] Beta", 2)];
-	const all = taskChoices(command({ selectAll: true }), tasks, "a")[0];
+	const all = taskChoices(command({ selectAll: true }), tasks, "all")[0];
 	assert.equal(all.action.action, "all");
 	const staged = stageChanges({ remaining: tasks, changes: [] }, prepareChanges(context, statusAction(), choiceTargets(all.action)));
 	assert.equal(staged.changes.length, 3);
-	const narrowed = taskChoices(command({ selectAll: true }), tasks, "al")[0];
-	const partial = stageChanges({ remaining: tasks, changes: [] }, prepareChanges(context, statusAction(), choiceTargets(narrowed.action)));
-	assert.equal(narrowed.action.action, "all");
+	const partial = stageChanges({ remaining: tasks, changes: [] }, prepareChanges(context, statusAction(), tasks.slice(0, 2)));
 	assert.equal(partial.changes.length, 2);
 	assert.equal(shouldFinishBatch(partial, true), true);
 	assert.equal(shouldFinishBatch(partial), false);

@@ -549,7 +549,7 @@ export const en = {
 	taskStatusesDesc: "Leave empty to list every task.",
 	taskPickerRows: "Picker rows",
 	taskApplyToAllRow: "⚡ Apply to all",
-	taskApplyToAllRowDesc: "Applies an action to every task matching the search. Shown when more than one task matches.",
+	taskApplyToAllRowDesc: "Applies an action to every task in the list. Shown when there is more than one task.",
 	taskTasksRow: "Tasks",
 	taskTasksRowDesc: "The tasks to process. Drag rows to reorder them; the top row is selected when the picker opens.",
 	taskFinishRow: "🏁 Finish processing · 🛑 Cancel",
